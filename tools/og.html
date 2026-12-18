@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<!-- Modelo da imagem de prévia do link (1200x630). Veja no README como gerar assets/og-imagem.jpg. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400&family=EB+Garamond:ital@1&family=Gilda+Display&family=Great+Vibes&display=swap">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E"),
+      radial-gradient(70% 90% at 50% 45%, #6c743a 0%, #5a622d 55%, #454b22 100%);
+    color: #f6efd8; text-align: center;
+  }
+  .ramo { position: absolute; width: 420px; opacity: .5; filter: brightness(1.55) saturate(.7); }
+  .r1 { top: -8px; left: -12px; }
+  .r2 { top: -8px; right: -12px; transform: scaleX(-1); }
+  .r3 { bottom: -8px; left: -12px; transform: scaleY(-1); }
+  .r4 { bottom: -8px; right: -12px; transform: scale(-1, -1); }
+  .moldura { position: absolute; inset: 22px; border: 1px solid rgba(220, 194, 123, .55); border-radius: 14px; }
+  .mono { position: relative; width: 1.3em; height: 1.05em; font-family: 'Great Vibes', cursive; font-size: 128px; line-height: 1; margin-bottom: 6px; }
+  .mono span { position: absolute; background: linear-gradient(115deg, #9a7731 0%, #d8bb6e 28%, #f3e2a6 44%, #b58d3c 60%, #e2c87f 80%, #a07d35 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding: 0 .12em; }
+  .m1 { left: -.02em; top: -.06em; } .m2 { left: .42em; top: .16em; }
+  .convite { font-family: 'EB Garamond', serif; font-style: italic; font-size: 30px; color: #e9e2c4; margin: 4px 0 2px; }
+  .nomes { font-family: 'Gilda Display', serif; font-size: 78px; line-height: 1.05; margin: 0; }
+  .nomes i { font-family: 'EB Garamond', serif; font-size: 58px; color: #dcc27b; padding: 0 .3em 0 .2em; }
+  .data { margin-top: 16px; font-family: 'Cinzel', serif; font-size: 26px; letter-spacing: .38em; color: #dcc27b; }
+</style>
+</head>
+<body>
+  <img class="ramo r1" src="../assets/ramo-canto.svg" alt="">
+  <img class="ramo r2" src="../assets/ramo-canto.svg" alt="">
+  <img class="ramo r3" src="../assets/ramo-canto.svg" alt="">
+  <img class="ramo r4" src="../assets/ramo-canto.svg" alt="">
+  <div class="moldura"></div>
+  <div class="mono" id="mono"><span class="m1"></span><span class="m2"></span></div>
+  <p class="convite">Você é nosso convidado especial</p>
+  <p class="nomes" id="nomes"></p>
+  <p class="data" id="data"></p>
+  <script src="../js/config.js"></script>
+  <script>
+    const C = window.CONVITE;
+    const [a, b] = C.nomes;
+    const ini = (C.monograma || a[0] + b[0]).toUpperCase();
+    document.querySelector('.m1').textContent = ini[0];
+    document.querySelector('.m2').textContent = ini[1] || '';
+    document.getElementById('nomes').append(a, Object.assign(document.createElement('i'), { textContent: '&' }), b);
+    const d = new Date(C.data);
+    const p = Object.fromEntries(new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' }).formatToParts(d).map((x) => [x.type, x.value]));
+    document.getElementById('data').textContent = `${p.day} . ${p.month} . ${p.year}`;
+  </script>
+</body>
+</html>

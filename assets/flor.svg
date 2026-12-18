@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
+<defs>
+  <linearGradient id="f0" x1="0" y1=".5" x2="1" y2=".5"><stop offset="0" stop-color="#4d5828"/><stop offset="1" stop-color="#6f7c3f"/></linearGradient>
+  <linearGradient id="f1" x1="0" y1=".5" x2="1" y2=".5"><stop offset="0" stop-color="#5d6932"/><stop offset="1" stop-color="#86924f"/></linearGradient>
+  <linearGradient id="f2" x1="0" y1=".5" x2="1" y2=".5"><stop offset="0" stop-color="#6a7541"/><stop offset="1" stop-color="#9ba468"/></linearGradient>
+  <linearGradient id="f3" x1="0" y1=".5" x2="1" y2=".5"><stop offset="0" stop-color="#8b9370"/><stop offset="1" stop-color="#bcc0a0"/></linearGradient>
+  <linearGradient id="f4" x1="0" y1=".5" x2="1" y2=".5"><stop offset="0" stop-color="#535e2c"/><stop offset="1" stop-color="#7a864a"/></linearGradient>
+  <radialGradient id="az1" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#a3ad4a"/><stop offset=".55" stop-color="#66711f"/><stop offset="1" stop-color="#3d4514"/></radialGradient>
+  <radialGradient id="az2" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#77657b"/><stop offset=".55" stop-color="#3e3146"/><stop offset="1" stop-color="#231b28"/></radialGradient>
+  <filter id="aquarela" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7" result="ruido"/>
+    <feDisplacementMap in="SourceGraphic" in2="ruido" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</defs><g filter="url(#aquarela)" fill-opacity=".94"><g transform="translate(12,12)"><ellipse cx="4.95" rx="4.95" ry="2.7" transform="rotate(60.5)" fill="#fbf7e6" stroke="#d8cfa6" stroke-width=".45"/><ellipse cx="4.95" rx="4.95" ry="2.7" transform="rotate(150.5)" fill="#fbf7e6" stroke="#d8cfa6" stroke-width=".45"/><ellipse cx="4.95" rx="4.95" ry="2.7" transform="rotate(240.5)" fill="#fbf7e6" stroke="#d8cfa6" stroke-width=".45"/><ellipse cx="4.95" rx="4.95" ry="2.7" transform="rotate(330.5)" fill="#fbf7e6" stroke="#d8cfa6" stroke-width=".45"/><circle r="2.16" fill="#d4bb6a"/></g></g></svg>

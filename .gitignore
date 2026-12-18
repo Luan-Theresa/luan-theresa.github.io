@@ -1,0 +1,26 @@
+node_modules/
+.next/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.env
+.env.local
+*.db
+*.db-shm
+*.db-wal
+.DS_Store
+uploads/
+
+# --- Convite de casamento: o que não vai para o GitHub ---
+# Vídeo de referência (pessoal)
+*.mp4
+# Sobras de outro projeto: as automações do GitHub Actions falhariam aqui
+.github/
+.pnpm-store/
+# Configuração local do Claude
+.claude/

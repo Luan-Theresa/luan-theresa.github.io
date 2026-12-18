@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<!--
+  Fonte do laço da capa.
+  Cada parte (alças, fitas e nó) é desenhada como um mapa de relevo em tons de cinza
+  (claro = alto, escuro = fundo). O filtro "tecido" calcula luz e sombra sobre esse relevo,
+  como num programa 3D. Depois tools/gerar-laco.mjs exporta cada parte para assets/laco/.
+  Abra http://localhost:5173/tools/laco.html para ver o laço montado.
+-->
+<style>
+  html, body { margin: 0; background: #5a622d; }
+  body.exportar { background: transparent; }
+  svg { display: block; }
+</style>
+</head>
+<body>
+<svg id="fonte" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" width="800" height="880">
+  <defs>
+    <!-- O tom de cinza vira altura do relevo. Fora da peça a altura fica no nível da borda,
+         para a luz não criar chanfro no contorno. -->
+    <filter id="tecido" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="dentro"/>
+      <feFlood flood-color="#000" flood-opacity=".46"/>
+      <feComposite in2="SourceAlpha" operator="out" result="fora"/>
+      <feComposite in="dentro" in2="fora" operator="arithmetic" k2="1" k3="1" result="alt0"/>
+      <feGaussianBlur in="alt0" stdDeviation="3" result="alt"/>
+      <!-- luz vinda do alto à esquerda: compara a altura um pouco abaixo/direita com a de cima/esquerda.
+           A distância entre os pontos suaviza os degraus do relevo (sem "curvas de nível"). -->
+      <feOffset in="alt" dx="-2.8" dy="-3.4" result="frente"/>
+      <feOffset in="alt" dx="2.8" dy="3.4" result="tras"/>
+      <feComposite in="frente" in2="tras" operator="arithmetic" k2="3" k3="-3" k4=".5" result="inclinacao"/>
+      <feGaussianBlur in="inclinacao" stdDeviation="1.2" result="incl"/>
+      <feColorMatrix in="incl" type="matrix" values="0 0 0 .52 .66  0 0 0 .55 .62  0 0 0 .6 .555  0 0 0 0 1" result="difusa"/>
+      <feComponentTransfer in="incl" result="pico"><feFuncA type="gamma" amplitude="1.6" exponent="5" offset="-.02"/></feComponentTransfer>
+      <feColorMatrix in="pico" type="matrix" values="0 0 0 0 1  0 0 0 0 .99  0 0 0 0 .96  0 0 0 .32 0" result="brilho"/>
+      <!-- o que está mais fundo recebe menos luz (tom quente) -->
+      <feColorMatrix in="alt0" type="matrix" values="0 0 0 .4 .63  0 0 0 .43 .6  0 0 0 .48 .55  0 0 0 0 1" result="oclusao"/>
+      <feComposite in="difusa" in2="oclusao" operator="arithmetic" k1="1.03" result="cor"/>
+      <feComposite in="brilho" in2="cor" operator="over" result="final"/>
+      <feComposite in="final" in2="SourceAlpha" operator="in"/>
+    </filter>
+    <filter id="sombra" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="9" stdDeviation="8" flood-color="#161a08" flood-opacity=".38"/>
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#161a08" flood-opacity=".18"/>
+    </filter>
+    <filter id="b2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2"/></filter>
+    <filter id="b4" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+    <filter id="b7" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+    <filter id="b12" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="12"/></filter>
+
+    <path id="f-alca" d="M224,130 C238,106 286,62 352,36 C366,30 378,32 384,44 C396,74 402,120 398,156 C396,174 384,182 368,181 C324,179 268,170 230,163 C219,156 216,140 224,130 Z"/>
+    <path id="f-fita" d="M212,166 C224,161 238,163 247,170 C258,214 286,268 326,314 C344,336 360,356 372,372 C356,388 330,400 304,407 C282,412 260,414 240,414 C242,370 240,320 232,272 C226,236 220,200 212,166 Z"/>
+    <path id="f-no" d="M176,134 C184,122 214,120 228,129 C237,140 237,158 229,167 C218,177 188,176 177,168 C168,158 168,144 176,134 Z"/>
+    <clipPath id="c-alca"><use href="#f-alca"/></clipPath>
+    <clipPath id="c-fita"><use href="#f-fita"/></clipPath>
+    <clipPath id="c-no"><use href="#f-no"/></clipPath>
+
+    <!-- Relevo da alça (direita) -->
+    <g id="r-alca">
+      <use href="#f-alca" fill="rgb(154,154,154)"/>
+      <g clip-path="url(#c-alca)">
+        <use href="#f-alca" fill="none" stroke="rgb(118,118,118)" stroke-width="12" filter="url(#b4)"/>
+        <path d="M224,130 C236,108 282,62 352,34 C366,29 378,31 383,42 C385,56 387,66 388,78 C336,96 278,122 232,144 Z" fill="rgb(102,102,102)" filter="url(#b4)"/>
+        <ellipse cx="326" cy="140" rx="80" ry="34" transform="rotate(-8 326 140)" fill="rgb(236,236,236)" filter="url(#b12)"/>
+        <path d="M386,52 C396,84 399,128 393,168" stroke="rgb(214,214,214)" stroke-width="20" fill="none" filter="url(#b7)"/>
+        <path d="M242,170 C290,175 340,179 384,178" stroke="rgb(196,196,196)" stroke-width="9" fill="none" filter="url(#b4)"/>
+        <path d="M232,145 C282,122 336,98 389,79" stroke="rgb(92,92,92)" stroke-width="12" fill="none" filter="url(#b7)"/>
+        <path d="M227,128 C240,104 286,62 352,37 C364,33 375,35 381,44" stroke="rgb(218,218,218)" stroke-width="7" fill="none" filter="url(#b2)"/>
+        <g stroke="rgb(100,100,100)" stroke-width="5" fill="none" filter="url(#b4)">
+          <path d="M233,150 C250,148 266,147 284,148"/>
+          <path d="M233,157 C252,160 270,163 288,166"/>
+          <path d="M231,140 C246,134 260,127 274,120"/>
+        </g>
+        <ellipse cx="228" cy="148" rx="9" ry="20" fill="rgb(51,51,51)" filter="url(#b4)"/>
+      </g>
+    </g>
+
+    <!-- Relevo da fita (direita) -->
+    <g id="r-fita">
+      <use href="#f-fita" fill="rgb(154,154,154)"/>
+      <g clip-path="url(#c-fita)">
+        <use href="#f-fita" fill="none" stroke="rgb(118,118,118)" stroke-width="12" filter="url(#b4)"/>
+        <path d="M248,196 C272,256 304,310 346,362" stroke="rgb(226,226,226)" stroke-width="24" fill="none" filter="url(#b12)"/>
+        <ellipse cx="300" cy="372" rx="52" ry="22" transform="rotate(-30 300 372)" fill="rgb(214,214,214)" filter="url(#b12)"/>
+        <path d="M222,182 C236,212 248,244 258,280" stroke="rgb(104,104,104)" stroke-width="14" fill="none" filter="url(#b7)"/>
+        <path d="M216,180 C224,250 232,330 242,404" stroke="rgb(180,180,180)" stroke-width="6" fill="none" filter="url(#b2)"/>
+        <ellipse cx="228" cy="170" rx="22" ry="9" fill="rgb(64,64,64)" filter="url(#b4)"/>
+      </g>
+    </g>
+
+    <!-- Relevo do nó -->
+    <g id="r-no">
+      <use href="#f-no" fill="rgb(180,180,180)"/>
+      <g clip-path="url(#c-no)">
+        <use href="#f-no" fill="none" stroke="rgb(118,118,118)" stroke-width="12" filter="url(#b4)"/>
+        <ellipse cx="204" cy="146" rx="22" ry="17" fill="rgb(236,236,236)" filter="url(#b7)"/>
+        <g stroke="rgb(84,84,84)" fill="none" filter="url(#b2)">
+          <path d="M180,140 C196,133 214,135 229,145" stroke-width="3.5"/>
+          <path d="M177,160 C192,152 212,154 230,164" stroke-width="3.5"/>
+          <path d="M190,125 C185,141 186,158 192,173" stroke-width="3"/>
+        </g>
+        <path d="M182,131 C194,125 210,124 224,129" stroke="rgb(240,240,240)" stroke-width="4" fill="none" filter="url(#b2)"/>
+      </g>
+    </g>
+  </defs>
+
+  <!-- Partes montadas. O filtro "tecido" fica fora do espelhamento para a luz vir sempre do mesmo lado. -->
+  <g id="cauda-esq" filter="url(#sombra)"><g filter="url(#tecido)"><use href="#r-fita" transform="translate(400 0) scale(-1 1) rotate(-9 212 166)"/></g></g>
+  <g id="cauda-dir" filter="url(#sombra)"><g filter="url(#tecido)"><use href="#r-fita" transform="rotate(-2 212 166)"/></g></g>
+  <g id="alca-esq" filter="url(#sombra)"><g filter="url(#tecido)"><use href="#r-alca" transform="translate(400 0) scale(-1 1) rotate(-8 202 148)"/></g></g>
+  <g id="alca-dir" filter="url(#sombra)"><g filter="url(#tecido)"><use href="#r-alca"/></g></g>
+  <g id="no" filter="url(#sombra)"><g filter="url(#tecido)"><use href="#r-no" transform="rotate(-7 202 148)"/></g></g>
+</svg>
+<script>
+  // Modo exportação (usado por tools/gerar-laco.mjs): desenha cada parte numa imagem
+  // transparente, recorta as sobras e devolve tudo em JSON dentro de <pre id="saida">.
+  if (location.search.includes('exportar')) {
+    document.body.classList.add('exportar');
+    const ESCALA = 2.6;            // pixels por unidade do desenho (o laço tem 400 unidades de largura)
+    const AREA = { x: -60, y: -30, w: 520, h: 520 }; // folga para fitas e sombras que passam da borda
+    const fonte = document.getElementById('fonte');
+    const defs = fonte.querySelector('defs').outerHTML;
+    const partes = [...fonte.querySelectorAll(':scope > g[id]')];
+    (async () => {
+      const saida = {};
+      for (const g of partes) {
+        const W = Math.round(AREA.w * ESCALA), H = Math.round(AREA.h * ESCALA);
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${AREA.x} ${AREA.y} ${AREA.w} ${AREA.h}" width="${W}" height="${H}">${defs}${g.outerHTML}</svg>`;
+        const img = new Image();
+        img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+        await img.decode();
+        const c = document.createElement('canvas');
+        c.width = W; c.height = H;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        const d = ctx.getImageData(0, 0, W, H).data;
+        let x0 = W, y0 = H, x1 = 0, y1 = 0;
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          if (d[(y * W + x) * 4 + 3] > 2) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        }
+        x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(W - 1, x1 + 2); y1 = Math.min(H - 1, y1 + 2);
+        const w = x1 - x0 + 1, h = y1 - y0 + 1;
+        const r = document.createElement('canvas');
+        r.width = w; r.height = h;
+        r.getContext('2d').drawImage(c, x0, y0, w, h, 0, 0, w, h);
+        const r2 = (v) => Math.round(v * 100) / 100;
+        saida[g.id] = {
+          x: r2(AREA.x + x0 / ESCALA), y: r2(AREA.y + y0 / ESCALA),
+          w: r2(w / ESCALA), h: r2(h / ESCALA),
+          webp: r.toDataURL('image/webp', 0.9),
+        };
+      }
+      const pre = document.createElement('pre');
+      pre.id = 'saida';
+      pre.textContent = JSON.stringify(saida);
+      document.body.appendChild(pre);
+    })();
+  }
+</script>
+</body>
+</html>
