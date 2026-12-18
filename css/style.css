@@ -293,6 +293,7 @@ body.abrindo .aba-conteudo { opacity: 0; }
 
 .monograma {
   position: relative;
+  left: -.16em;  /* a perna do T se estende para a direita: compensa para o LT ficar no centro */
   display: block;
   width: 1.3em;
   height: 1.12em;
@@ -301,9 +302,13 @@ body.abrindo .aba-conteudo { opacity: 0; }
   line-height: 1;
 }
 
+/* O dourado só pinta dentro da caixa de cada letra, e os floreios da letra cursiva
+   passam dessa caixa: a folga (padding) evita que as pontas fiquem cortadas, e a
+   margem negativa devolve as letras ao mesmo lugar. */
 .monograma span {
   position: absolute;
-  padding: 0 .12em;
+  margin: -.35em 0 0 -.23em;
+  padding: .35em;
   background: var(--ouro-gradiente);
   background-size: 260% 100%;
   -webkit-background-clip: text;
