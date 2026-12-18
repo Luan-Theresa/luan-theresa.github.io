@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Lacre de cera</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital@1&family=Great+Vibes&display=block">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital@0;1&family=Great+Vibes&display=block">
 <style>
   body { margin: 0; padding: 24px; background: #616d36; font: 14px system-ui, sans-serif; color: #eee; }
   canvas { display: block; }
@@ -89,8 +89,8 @@ const WE = 0.16, WL = 0.12;                   // largura da borda arredondada e 
 const HL = 0.045, HA = 0.03;                  // relevo das letras e do aro
 
 async function desenhar() {
-  try { await Promise.all([document.fonts.load('200px "Great Vibes"'), document.fonts.load('italic 200px "EB Garamond"')]); } catch (e) {}
-  const temFonte = document.fonts.check('200px "Great Vibes"') && document.fonts.check('italic 200px "EB Garamond"');
+  try { await Promise.all([document.fonts.load('200px "Great Vibes"'), document.fonts.load('200px "EB Garamond"')]); } catch (e) {}
+  const temFonte = document.fonts.check('200px "Great Vibes"') && document.fonts.check('200px "EB Garamond"');
 
   // Desenho do carimbo (letras e aro) numa máscara
   const m = document.createElement('canvas'); m.width = m.height = W;
@@ -99,14 +99,14 @@ async function desenhar() {
   const scx = C + SX * U, scy = C + SY * U;
   g.strokeStyle = '#fff'; g.lineWidth = 0.02 * U;
   g.beginPath(); g.arc(scx, scy, (RS - 0.075) * U, 0, Math.PI * 2); g.stroke();
-  // Iniciais: L e T em letra cursiva, & em itálico clássico (o & da cursiva parece um E)
+  // Iniciais: L e T em letra cursiva, & na Garamond normal (o & da cursiva e o da itálica parecem um E)
   const rasc = document.createElement('canvas'); rasc.width = 1600; rasc.height = 900;
   const r = rasc.getContext('2d');
   r.fillStyle = '#fff'; r.textBaseline = 'alphabetic';
   r.font = '400px "Great Vibes"';
   r.textAlign = 'right'; r.fillText('L', 720, 600);
   r.textAlign = 'left'; r.fillText('T', 880, 600);
-  r.font = 'italic 190px "EB Garamond"';
+  r.font = '190px "EB Garamond"';
   r.textAlign = 'center'; r.fillText('&', 808, 560);
   const rp = r.getImageData(0, 0, 1600, 900).data;
   let x0 = 1600, x1 = 0, y0 = 900, y1 = 0;
