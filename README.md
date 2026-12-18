@@ -8,7 +8,7 @@ Site do convite, feito para celular e computador. É um site estático: HTML, CS
 2. **Convite:** nomes, texto, data e horário, botão "Salvar na agenda" e os ícones de atalho.
 3. **Onde será:** cerimônia e recepção, com botões para Google Maps e Waze.
 4. **Sugestão de presente:** botão para a lista na Havan.
-5. **Confirme presença:** formulário com 4 perguntas (nome, se vai, sozinho ou acompanhado, nome do acompanhante). As respostas vão para a planilha de convidados ou, sem planilha, viram uma mensagem de WhatsApp para os noivos.
+5. **Confirme presença:** a pessoa procura o próprio nome na lista de convidados (planilha), diz se vai e escolhe quem da lista vai com ela; todos são confirmados de uma vez. Quem já respondeu não aparece mais na busca. Sem planilha, o botão abre o WhatsApp dos noivos (ou um formulário externo, se configurado).
 6. **Música:** toca sozinha, baixinha, ao abrir o convite; o botão "Aperte o play" e o ícone no canto da tela desligam e ligam.
 
 ## Onde editar
@@ -74,7 +74,7 @@ O WhatsApp guarda a prévia do link em cache. Se mudar a imagem depois de já te
 
 ## Imagens
 
-- Laço da capa: desenhado direto no `index.html` (SVG), em partes que se desfazem na abertura.
+- Laço da capa: fita de cetim modelada em 3D em `tools/laco.html` e exportada em 5 imagens (`assets/laco/`) por `node tools/gerar-laco.mjs`, com o servidor local ligado. Cada parte se desfaz separada na abertura.
 - `assets/ramo-canto.svg` e `assets/divisor.svg`: ramos de oliveira, gerados por `node tools/gerar-arte.mjs`.
 - `assets/og-imagem.jpg`: prévia do link (1200x630), feita a partir de `tools/og.html`. Para gerar de novo depois de mudar nomes ou data, com o servidor local ligado:
 

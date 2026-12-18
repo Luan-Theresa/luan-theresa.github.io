@@ -100,11 +100,11 @@
       <!-- Laço: imagens geradas por tools/gerar-laco.mjs a partir de tools/laco.html -->
       <svg class="laco" viewBox="0 0 400 440" aria-hidden="true">
         <!-- laco:inicio -->
-        <g class="laco-parte laco-cauda-esq"><image href="assets/laco/cauda-esq.webp" x="-14.23" y="154.62" width="214.62" height="275.77"/></g>
-        <g class="laco-parte laco-cauda-dir"><image href="assets/laco/cauda-dir.webp" x="198.85" y="156.92" width="191.92" height="280.77"/></g>
-        <g class="laco-parte laco-esq"><image href="assets/laco/alca-esq.webp" x="-12.69" y="5.38" width="208.85" height="180.77"/></g>
-        <g class="laco-parte laco-dir"><image href="assets/laco/alca-dir.webp" x="204.62" y="27.31" width="210.38" height="178.85"/></g>
-        <g class="laco-parte laco-no"><image href="assets/laco/no.webp" x="155.77" y="116.92" width="94.23" height="82.31"/></g>
+        <g class="laco-parte laco-cauda-esq"><image href="assets/laco/cauda-esq.webp" x="32.67" y="153.67" width="170.33" height="281"/></g>
+        <g class="laco-parte laco-cauda-dir"><image href="assets/laco/cauda-dir.webp" x="184.33" y="155.67" width="167.33" height="294.67"/></g>
+        <g class="laco-parte laco-esq"><image href="assets/laco/alca-esq.webp" x="-7" y="17" width="212" height="188.67"/></g>
+        <g class="laco-parte laco-dir"><image href="assets/laco/alca-dir.webp" x="197.67" y="28.67" width="212.67" height="190.67"/></g>
+        <g class="laco-parte laco-no"><image href="assets/laco/no.webp" x="156.67" y="114.33" width="90.67" height="89.33"/></g>
         <!-- laco:fim -->
       </svg>
 
@@ -217,8 +217,17 @@
 
       <form class="form" id="formConfirmar" novalidate>
         <div class="campo">
-          <label for="rsvpNome">Qual é o seu nome completo?</label>
-          <input id="rsvpNome" name="nome" type="text" autocomplete="name" required maxlength="100">
+          <label for="rsvpNome">Procure o seu nome na lista</label>
+          <div class="busca" id="buscaNome">
+            <input id="rsvpNome" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="60"
+              placeholder="Comece a digitar o seu nome" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugestoesNome">
+            <ul class="sugestoes" id="sugestoesNome" role="listbox" aria-label="Nomes encontrados" hidden></ul>
+            <p class="busca-aviso" aria-live="polite" hidden></p>
+          </div>
+          <div class="escolhido" id="nomeEscolhido" hidden>
+            <span class="escolhido-nome"></span>
+            <button class="link-texto" type="button" id="trocarNome">Não é você? Trocar</button>
+          </div>
         </div>
         <fieldset class="campo">
           <legend>Você confirma sua presença no nosso casamento?</legend>
@@ -227,16 +236,16 @@
             <label class="opcao"><input type="radio" name="presenca" value="nao"><span>Infelizmente, não poderei comparecer.</span></label>
           </div>
         </fieldset>
-        <fieldset class="campo campo-extra" id="campoComo" hidden>
-          <legend>Como será sua presença no casamento?</legend>
-          <div class="opcoes">
-            <label class="opcao"><input type="radio" name="como" value="sozinho"><span>Irei sozinho(a).</span></label>
-            <label class="opcao"><input type="radio" name="como" value="acompanhado"><span>Irei acompanhado(a).</span></label>
+        <div class="campo campo-extra" id="campoAcompanhantes" hidden>
+          <label for="rsvpAcompanhante">Alguém da lista vai com você?
+            <small class="dica-campo">Procure e toque no nome de cada pessoa. Se for sozinho(a), é só deixar em branco.</small></label>
+          <ul class="escolhidos" id="acompanhantesEscolhidos" aria-label="Quem vai com você"></ul>
+          <div class="busca" id="buscaAcompanhante">
+            <input id="rsvpAcompanhante" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="60"
+              placeholder="Nome de quem vai com você" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugestoesAcompanhante">
+            <ul class="sugestoes" id="sugestoesAcompanhante" role="listbox" aria-label="Nomes encontrados" hidden></ul>
+            <p class="busca-aviso" aria-live="polite" hidden></p>
           </div>
-        </fieldset>
-        <div class="campo campo-extra" id="campoAcompanhante" hidden>
-          <label for="rsvpAcompanhante">Qual o nome do seu acompanhante?</label>
-          <input id="rsvpAcompanhante" name="acompanhante" type="text" autocomplete="off" maxlength="100">
         </div>
         <!-- Armadilha para robôs: fica escondido das pessoas; quem preenche é ignorado. -->
         <div class="campo-robo" aria-hidden="true"><label>Site <input name="site" type="text" tabindex="-1" autocomplete="off"></label></div>

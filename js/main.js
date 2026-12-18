@@ -136,42 +136,243 @@
   });
 
   /* ---------------- Confirmação de presença ---------------- */
+  // Todos recebem o mesmo link. A pessoa procura o próprio nome na lista de convidados (planilha),
+  // escolhe quem da lista vai com ela e confirma todos de uma vez. Quem já respondeu não aparece na busca.
 
   const conf = C.confirmacao || {};
   const numeroWhats = String(conf.whatsapp || '').replace(/\D/g, '');
   const urlPlanilha = String(conf.planilha || '').trim();
   const form = $('#formConfirmar');
   const respostas = form.elements;
-  const campoComo = $('#campoComo');
-  const campoAcompanhante = $('#campoAcompanhante');
+  const campoAcompanhantes = $('#campoAcompanhantes');
   const erro = $('#formErro');
   const botaoEnviar = $('#enviarConfirmacao');
   const textoBotao = $('.botao-texto', botaoEnviar);
   const fimForm = $('#formFim');
+  const linkWhats = (texto) => `https://wa.me/${numeroWhats}?text=${encodeURIComponent(texto)}`;
 
   if (conf.prazo) {
     $('#textoConfirmar').textContent = `Ficaremos muito felizes em saber que você vai celebrar com a gente. Por favor, confirme até ${conf.prazo}.`;
   }
 
-  if (conf.formulario) {
+  // Sem planilha não há lista para procurar: o botão leva a um formulário externo ou ao WhatsApp.
+  const destinoExterno = conf.formulario ||
+    (!urlPlanilha && numeroWhats ? linkWhats(`Olá! Quero confirmar minha presença no casamento de ${nome1} & ${nome2}.`) : '');
+  if (destinoExterno) {
     form.hidden = true;
     const link = $('#linkFormulario');
-    link.href = conf.formulario;
+    link.href = destinoExterno;
     link.hidden = false;
-  } else if (!urlPlanilha && !numeroWhats) {
-    botaoEnviar.disabled = true;
+  } else if (!urlPlanilha) {
+    $$('input, button', form).forEach((el) => (el.disabled = true));
     $('#formAviso').hidden = false;
   }
 
-  // Pergunta 3 só para quem vai; pergunta 4 só para quem vai acompanhado.
+  const juntarNomes = (nomes) => new Intl.ListFormat('pt-BR', { type: 'conjunction' }).format(nomes);
+  const normalizar = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  // Mesma regra da planilha: cada pedaço digitado é o começo de uma palavra do nome.
+  const nomeBate = (nome, partes) => {
+    const palavras = normalizar(nome).split(' ');
+    return partes.every((q) => palavras.some((w) => w.startsWith(q)));
+  };
+
+  let principal = null; // { nome, codigo, dica }
+  let acompanhantes = [];
+  const escolhidos = () => new Set([principal, ...acompanhantes].filter(Boolean).map((p) => p.codigo));
+
+  // Respostas da planilha guardadas por busca. Se uma busca mais curta já trouxe todos os nomes,
+  // a mais longa é filtrada aqui mesmo, sem esperar a internet.
+  const cache = new Map();
+  const consultar = async (texto) => {
+    const chave = normalizar(texto);
+    if (cache.has(chave)) return cache.get(chave);
+    for (const [k, v] of cache) {
+      if (!v.mais && chave.startsWith(k)) {
+        const partes = chave.split(' ');
+        return { nomes: v.nomes.filter((n) => nomeBate(n.nome, partes)), mais: false };
+      }
+    }
+    const url = `${urlPlanilha}${urlPlanilha.includes('?') ? '&' : '?'}busca=${encodeURIComponent(chave)}`;
+    const resposta = await fetch(url);
+    const dados = await resposta.json();
+    if (!dados || !dados.ok || !Array.isArray(dados.nomes)) throw new Error('resposta inesperada');
+    const limpo = { nomes: dados.nomes, mais: Boolean(dados.mais) };
+    cache.set(chave, limpo);
+    return limpo;
+  };
+
+  // Campo de busca com a lista de nomes que aparece embaixo (serve para o nome e para os acompanhantes).
+  const criarBusca = (caixa, { aoEscolher, semResultado }) => {
+    const input = $('input', caixa);
+    const lista = $('.sugestoes', caixa);
+    const aviso = $('.busca-aviso', caixa);
+    let opcoes = [];
+    let ativa = -1;
+    let pedido = 0;
+    let espera;
+
+    const avisar = (texto, html = false) => {
+      aviso.hidden = !texto;
+      if (html) aviso.innerHTML = texto;
+      else aviso.textContent = texto || '';
+    };
+    const fechar = () => {
+      lista.hidden = true;
+      lista.replaceChildren();
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+      opcoes = [];
+      ativa = -1;
+    };
+    const marcar = (i) => {
+      ativa = i;
+      [...lista.children].forEach((li, k) => li.setAttribute('aria-selected', String(k === i)));
+      if (i >= 0) {
+        input.setAttribute('aria-activedescendant', lista.children[i].id);
+        lista.children[i].scrollIntoView({ block: 'nearest' });
+      } else {
+        input.removeAttribute('aria-activedescendant');
+      }
+    };
+    const escolher = (i) => {
+      const item = opcoes[i];
+      if (!item) return;
+      fechar();
+      avisar('');
+      input.value = '';
+      aoEscolher(item);
+    };
+    const mostrar = (itens, mais) => {
+      fechar();
+      opcoes = itens;
+      itens.forEach((item, i) => {
+        const li = document.createElement('li');
+        li.id = `${lista.id}-${i}`;
+        li.setAttribute('role', 'option');
+        li.setAttribute('aria-selected', 'false');
+        const nome = document.createElement('span');
+        nome.textContent = item.nome;
+        li.append(nome);
+        if (item.dica) {
+          const dica = document.createElement('span');
+          dica.className = 'sugestao-dica';
+          dica.textContent = item.dica;
+          li.append(dica);
+        }
+        // pointerdown + preventDefault: o campo não perde o foco antes do toque contar.
+        li.addEventListener('pointerdown', (e) => e.preventDefault());
+        li.addEventListener('click', () => escolher(i));
+        lista.append(li);
+      });
+      lista.hidden = !itens.length;
+      input.setAttribute('aria-expanded', String(Boolean(itens.length)));
+      if (!itens.length) avisar(semResultado(), true);
+      else avisar(mais ? 'Continue digitando para encontrar outros nomes.' : '');
+    };
+
+    const buscar = async () => {
+      const texto = input.value;
+      const tamanho = normalizar(texto).replace(/ /g, '').length;
+      if (!tamanho) { fechar(); avisar(''); return; }
+      if (tamanho < 3) { fechar(); avisar('Digite pelo menos 3 letras.'); return; }
+      const meu = ++pedido;
+      avisar('Procurando...');
+      try {
+        const { nomes, mais } = await consultar(texto);
+        if (meu !== pedido) return; // chegou depois de uma busca mais nova
+        const ja = escolhidos();
+        mostrar(nomes.filter((n) => !ja.has(n.codigo)), mais);
+      } catch {
+        if (meu !== pedido) return;
+        fechar();
+        avisar('Não foi possível procurar agora. Confira a sua internet e tente de novo.');
+      }
+    };
+
+    input.addEventListener('input', () => {
+      clearTimeout(espera);
+      espera = setTimeout(buscar, 300);
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' && opcoes.length) { e.preventDefault(); marcar((ativa + 1) % opcoes.length); }
+      else if (e.key === 'ArrowUp' && opcoes.length) { e.preventDefault(); marcar((ativa - 1 + opcoes.length) % opcoes.length); }
+      else if (e.key === 'Enter' && opcoes.length) { e.preventDefault(); escolher(ativa >= 0 ? ativa : 0); }
+      else if (e.key === 'Escape') fechar();
+    });
+    input.addEventListener('blur', () => setTimeout(fechar, 150));
+
+    return {
+      input,
+      limpar() { clearTimeout(espera); pedido++; input.value = ''; fechar(); avisar(''); },
+      focar() { input.focus(); },
+    };
+  };
+
+  const textoFaleComAGente = (inicio) => numeroWhats
+    ? `${inicio} <a href="${linkWhats(`Olá! Não encontrei meu nome na lista do convite de ${nome1} & ${nome2}.`)}" target="_blank" rel="noopener">fale com a gente no WhatsApp</a>.`
+    : `${inicio} fale com a gente.`;
+
+  const caixaNome = $('#buscaNome');
+  const nomeEscolhido = $('#nomeEscolhido');
+  const listaAcompanhantes = $('#acompanhantesEscolhidos');
+
+  const buscaNome = criarBusca(caixaNome, {
+    aoEscolher: (item) => {
+      principal = item;
+      acompanhantes = acompanhantes.filter((a) => a.codigo !== item.codigo);
+      desenharAcompanhantes();
+      $('.escolhido-nome', nomeEscolhido).textContent = item.dica ? `${item.nome} · ${item.dica}` : item.nome;
+      caixaNome.hidden = true;
+      nomeEscolhido.hidden = false;
+      erro.hidden = true;
+      $('input[name="presenca"]', form).focus();
+    },
+    semResultado: () => textoFaleComAGente('Não encontramos esse nome entre quem ainda não respondeu. Confira como está escrito ou'),
+  });
+
+  const buscaAcompanhante = criarBusca($('#buscaAcompanhante'), {
+    aoEscolher: (item) => {
+      acompanhantes.push(item);
+      desenharAcompanhantes();
+      erro.hidden = true;
+      buscaAcompanhante.focar();
+    },
+    semResultado: () => 'Não encontramos esse nome na lista. Quem já respondeu não aparece aqui.',
+  });
+
+  function desenharAcompanhantes() {
+    listaAcompanhantes.replaceChildren(...acompanhantes.map((a) => {
+      const li = document.createElement('li');
+      li.textContent = a.dica ? `${a.nome} · ${a.dica}` : a.nome;
+      const tirar = document.createElement('button');
+      tirar.type = 'button';
+      tirar.textContent = '×';
+      tirar.setAttribute('aria-label', `Tirar ${a.nome}`);
+      tirar.addEventListener('click', () => {
+        acompanhantes = acompanhantes.filter((x) => x !== a);
+        desenharAcompanhantes();
+        buscaAcompanhante.focar();
+      });
+      li.append(tirar);
+      return li;
+    }));
+  }
+
+  $('#trocarNome').addEventListener('click', () => {
+    principal = null;
+    nomeEscolhido.hidden = true;
+    caixaNome.hidden = false;
+    buscaNome.limpar();
+    buscaNome.focar();
+  });
+
+  // Quem vai com você: só para quem confirma.
   const mostrarPerguntas = () => {
-    const vai = respostas.presenca.value === 'sim';
-    campoComo.hidden = !vai;
-    campoAcompanhante.hidden = !(vai && respostas.como.value === 'acompanhado');
+    campoAcompanhantes.hidden = respostas.presenca.value !== 'sim';
   };
   form.addEventListener('change', mostrarPerguntas);
 
-  const limpo = (v) => String(v || '').trim().replace(/\s+/g, ' ');
   const mostrarErro = (texto, campo) => {
     erro.textContent = texto;
     erro.hidden = false;
@@ -182,66 +383,80 @@
     form.hidden = true;
     fimForm.hidden = false;
   };
+  const recomecar = () => {
+    principal = null;
+    acompanhantes = [];
+    cache.clear(); // quem acabou de responder não pode aparecer de novo
+    form.reset();
+    desenharAcompanhantes();
+    buscaNome.limpar();
+    buscaAcompanhante.limpar();
+    nomeEscolhido.hidden = true;
+    caixaNome.hidden = false;
+    erro.hidden = true;
+    mostrarPerguntas();
+  };
 
   $('#outraResposta').addEventListener('click', () => {
-    form.reset();
-    mostrarPerguntas();
+    recomecar();
     fimForm.hidden = true;
     form.hidden = false;
-    $('#rsvpNome').focus();
+    buscaNome.focar();
   });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (botaoEnviar.disabled) return;
-    const nome = limpo(respostas.nome.value);
     const presenca = respostas.presenca.value;
     const vai = presenca === 'sim';
-    const como = vai ? respostas.como.value : '';
-    const acompanhante = como === 'acompanhado' ? limpo(respostas.acompanhante.value) : '';
 
-    if (!nome) return mostrarErro('Por favor, escreva o seu nome completo.', $('#rsvpNome'));
+    if (!principal) {
+      return mostrarErro(buscaNome.input.value.trim()
+        ? 'Toque no seu nome na lista que aparece embaixo do campo.'
+        : 'Por favor, procure o seu nome na lista.', buscaNome.input);
+    }
     if (!presenca) return mostrarErro('Por favor, diga se confirma a sua presença.', $('input[name="presenca"]', form));
-    if (vai && !como) return mostrarErro('Por favor, diga se irá sozinho(a) ou acompanhado(a).', $('input[name="como"]', form));
-    if (como === 'acompanhado' && !acompanhante) {
-      return mostrarErro('Por favor, escreva o nome do seu acompanhante.', $('#rsvpAcompanhante'));
+    if (vai && buscaAcompanhante.input.value.trim()) {
+      return mostrarErro('Para incluir quem vai com você, toque no nome na lista (ou apague o que foi digitado).', buscaAcompanhante.input);
     }
     erro.hidden = true;
 
-    const agradecimento = vai
-      ? 'Presença confirmada! Mal podemos esperar para celebrar com você.'
-      : 'Obrigado por avisar! Sentiremos a sua falta.';
+    const grupo = vai ? [principal, ...acompanhantes] : [principal];
+    const primeiroNome = principal.nome.split(' ')[0];
+    const agradecer = (nomes) => concluir(vai
+      ? `Presença confirmada para ${juntarNomes(nomes)}! Mal podemos esperar para celebrar com ${nomes.length > 1 ? 'vocês' : 'você'}.`
+      : `Obrigado por avisar, ${primeiroNome}! Sentiremos a sua falta.`);
 
-    // Com a planilha configurada, a resposta vai direto para ela (planilha/LEIA-ME.md).
-    if (urlPlanilha) {
-      if (respostas.site.value) return concluir(agradecimento);
-      botaoEnviar.disabled = true;
-      textoBotao.textContent = 'Enviando...';
+    if (respostas.site.value) return agradecer(grupo.map((p) => p.nome)); // robô: finge que enviou
+
+    botaoEnviar.disabled = true;
+    textoBotao.textContent = 'Enviando...';
+    const dados = new URLSearchParams({
+      codigo: principal.codigo,
+      presenca,
+      acompanhantes: vai ? acompanhantes.map((a) => a.codigo).join(',') : '',
+    });
+    try {
+      let resultado = null;
       try {
-        await fetch(urlPlanilha, {
-          method: 'POST',
-          mode: 'no-cors',
-          body: new URLSearchParams({ nome, presenca, como, acompanhante }),
-        });
-        concluir(agradecimento);
+        resultado = await (await fetch(urlPlanilha, { method: 'POST', body: dados })).json();
       } catch {
-        mostrarErro('Não foi possível enviar agora. Confira a sua internet e tente de novo.');
-      } finally {
-        botaoEnviar.disabled = false;
-        textoBotao.textContent = 'Enviar confirmação';
+        // Sem poder ler a resposta, envia de novo sem lê-la. É seguro: a planilha atualiza
+        // a mesma linha de cada pessoa em vez de criar outra.
+        await fetch(urlPlanilha, { method: 'POST', mode: 'no-cors', body: dados });
       }
-      return;
+      if (resultado && !resultado.ok) {
+        mostrarErro(resultado.erro || 'Não foi possível confirmar agora. Tente de novo.');
+        return;
+      }
+      agradecer(resultado && Array.isArray(resultado.nomes) ? resultado.nomes : grupo.map((p) => p.nome));
+      cache.clear();
+    } catch {
+      mostrarErro('Não foi possível enviar agora. Confira a sua internet e tente de novo.');
+    } finally {
+      botaoEnviar.disabled = false;
+      textoBotao.textContent = 'Enviar confirmação';
     }
-
-    // Sem planilha: a resposta sai como mensagem de WhatsApp para os noivos.
-    if (!numeroWhats) return;
-    const dataTexto = `${partes.day}/${partes.month}/${partes.year}`;
-    const msg = vai
-      ? `Olá! Aqui é ${nome}. Confirmo presença no casamento de ${nome1} & ${nome2} (${dataTexto}). ` +
-        (acompanhante ? `Irei acompanhado(a) de ${acompanhante}.` : 'Irei sozinho(a).')
-      : `Olá! Aqui é ${nome}. Infelizmente, não poderei comparecer ao casamento de ${nome1} & ${nome2} (${dataTexto}).`;
-    window.open(`https://wa.me/${numeroWhats}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
-    concluir(`${agradecimento} Agora é só enviar a mensagem no WhatsApp.`);
   });
 
   /* ---------------- Música ---------------- */

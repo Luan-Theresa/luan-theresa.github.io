@@ -5,8 +5,23 @@ As confirmações de presença do site caem sozinhas numa planilha do Google, or
 | Aba | Para que serve |
 |---|---|
 | **Resumo** | Totais que se atualizam sozinhos: confirmados, quem não vai, total de pessoas, quem ainda não respondeu. |
-| **Convidados** | A lista de vocês. Escrevam **um nome por linha** na coluna "Convidado" (e, se quiserem, o lado: Noiva, Noivo ou Ambos). A situação (Confirmado, Não vai, Aguardando ou Verificar) aparece sozinha. |
-| **Respostas** | Tudo o que chegou pelo site. Se a mesma pessoa responder de novo, a linha dela é atualizada (não duplica). |
+| **Convidados** | A lista de vocês. Escrevam **um nome por linha** na coluna "Convidado" (e, se quiserem, o lado: Noiva, Noivo ou Ambos). A situação (Confirmado, Não vai, Aguardando ou Verificar) aparece sozinha. A coluna "Código" é de uso interno: não precisa mexer nem mandar para ninguém. |
+| **Respostas** | Uma linha por pessoa que respondeu ou foi confirmada por quem respondeu. |
+
+## Como o convidado confirma
+
+Todo mundo recebe o mesmo link do convite. Na parte "Confirme presença":
+
+1. A pessoa digita pelo menos 3 letras do nome e toca no nome dela na lista que aparece.
+2. Diz se vai ou não.
+3. Se vai, procura quem da lista vai com ela (marido, esposa, filhos, amigos) e toca em cada nome.
+4. Ao enviar, todos são confirmados de uma vez. Na aba Convidados aparece "Vai com ..." para quem respondeu e "Confirmado por ..." para quem foi junto.
+
+- **Quem já respondeu some da busca**, tanto quem disse que vai quanto quem disse que não vai. Assim ninguém é confirmado duas vezes.
+- **Nomes iguais**, como duas pessoas chamadas "Ana Souza", aparecem com uma dica ao lado ("Família da Theresa", "Criança"), tirada da coluna Observações. O que estiver entre parênteses não aparece.
+- **Quem não acha o próprio nome** vê um link para falar com vocês no WhatsApp. Confiram a grafia na aba Convidados.
+- **Para alguém responder de novo** (mudou de ideia, ou foi confirmado por engano): apaguem a linha da pessoa na aba Respostas. Ela volta a aparecer na busca.
+- **Para corrigir a grafia de um nome**, editem o nome na aba Convidados. Não apaguem a linha de quem já respondeu.
 
 Para ter uma cópia em Excel a qualquer momento: **Arquivo > Fazer download > Microsoft Excel (.xlsx)**.
 
@@ -29,9 +44,8 @@ Para testar, abra o endereço do passo 7 no navegador: deve aparecer "A planilha
 
 ## Bom saber
 
-- **Nomes parecidos:** a lista compara os nomes sem acentos e sem diferenciar maiúsculas. "Ana Souza" na lista reconhece "Ana Paula Souza" no site. Quando um nome bate com mais de uma resposta, a situação fica **Verificar** e a coluna Detalhe mostra quais são.
-- **Acompanhantes:** se o acompanhante também estiver na lista, ele aparece como Confirmado ("Vai como acompanhante de ...").
-- **Respostas fora da lista:** a coluna "Está na lista?" da aba Respostas mostra **Não** para quem respondeu mas não foi encontrado na lista (geralmente nome escrito de outro jeito).
+- **Respostas antigas, de nome escrito à mão:** a lista compara os nomes sem acentos e sem diferenciar maiúsculas. Quando um nome bate com mais de uma resposta, ou uma resposta bate com dois convidados de mesmo nome, a situação fica **Verificar** e a coluna Detalhe explica. Com a busca de nomes isso não acontece mais.
+- **Respostas fora da lista:** a coluna "Está na lista?" da aba Respostas mostra **Não** para quem respondeu mas não foi encontrado na lista.
 - A situação é recalculada a cada resposta e sempre que vocês mexem nos nomes. Se precisar, use o menu **Casamento > Atualizar a lista de convidados**.
-- **Segurança:** o endereço do passo 7 fica visível no código do site. Ele só serve para *enviar* respostas: ninguém consegue ler a planilha por ele. Textos que pareçam fórmulas são gravados como texto comum.
+- **Privacidade:** o endereço do passo 7 fica visível no código do site. Por ele dá para enviar respostas e procurar nomes: quem digita pelo menos 3 letras vê até 8 nomes de quem ainda não respondeu, e nada mais (nem lado, nem observações, nem quem já respondeu). Textos que pareçam fórmulas são gravados como texto comum.
 - **Se mudar o código depois:** em **Implantar > Gerenciar implantações**, edite a implantação e escolha **Nova versão**. Assim o endereço continua o mesmo.
