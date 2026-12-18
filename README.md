@@ -4,7 +4,7 @@ Site do convite, feito para celular e computador. É um site estático: HTML, CS
 
 ## Como funciona
 
-1. **Capa:** envelope verde oliva com monograma dourado e laço. Ao tocar, o envelope abre.
+1. **Capa:** envelope verde oliva com textura de papel, monograma dourado e lacre de cera dourado. Ao tocar, o lacre se parte e o envelope abre.
 2. **Convite:** nomes, texto, data e horário, botão "Salvar na agenda" e os ícones de atalho.
 3. **Onde será:** cerimônia e recepção, com botões para Google Maps e Waze.
 4. **Sugestão de presente:** botão para a lista na Havan.
@@ -28,7 +28,7 @@ Enquanto a planilha e o número do WhatsApp estiverem vazios, o botão de confir
 
 ## Música
 
-"Turning Page" começa sozinha, baixinha, quando o convidado toca no laço, e fica em loop. O ícone de música no canto da tela desliga e liga de novo. Os navegadores não deixam tocar som antes desse primeiro toque.
+"Turning Page" começa sozinha, baixinha, quando o convidado toca no lacre, e fica em loop. O ícone de música no canto da tela desliga e liga de novo. Os navegadores não deixam tocar som antes desse primeiro toque.
 
 Para trocar a música ou o volume, rode no Mac:
 
@@ -74,7 +74,7 @@ O WhatsApp guarda a prévia do link em cache. Se mudar a imagem depois de já te
 
 ## Imagens
 
-- Laço da capa: fita de cetim modelada em 3D em `tools/laco.html` e exportada em 5 imagens (`assets/laco/`) por `node tools/gerar-laco.mjs`, com o servidor local ligado. Cada parte se desfaz separada na abertura.
+- Lacre de cera da capa: relevo desenhado e iluminado em `tools/lacre.html` e exportado para `assets/lacre/dourado.webp` por `node tools/gerar-lacre.mjs`, com o servidor local ligado (`--cor marfim` gera a versão creme). No site, a mesma imagem aparece cortada em duas metades, que se separam na abertura.
 - `assets/ramo-canto.svg` e `assets/divisor.svg`: ramos de oliveira, gerados por `node tools/gerar-arte.mjs`.
 - `assets/og-imagem.jpg`: prévia do link (1200x630), feita a partir de `tools/og.html`. Para gerar de novo depois de mudar nomes ou data, com o servidor local ligado:
 

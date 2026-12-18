@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Lacre de cera</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital@1&family=Great+Vibes&display=block">
+<style>
+  body { margin: 0; padding: 24px; background: #616d36; font: 14px system-ui, sans-serif; color: #eee; }
+  canvas { display: block; }
+  #tela { width: 300px; height: 300px; }
+  #perto { width: 600px; height: 600px; margin-top: 16px; }
+  #saida { display: none; }
+</style>
+</head>
+<body>
+<!--
+  Lacre de cera desenhado como um relevo (mapa de alturas) e iluminado como cera de verdade:
+  borda irregular de cera escorrida, rebarba levantada em volta do carimbo, fundo prensado
+  com as iniciais em relevo, sombra própria, oclusão nos cantos e brilho do material.
+
+  Parâmetros: ?cor=dourado|marfim   ?exportar (escreve o resultado em JSON para tools/gerar-lacre.mjs)
+-->
+<canvas id="tela"></canvas>
+<canvas id="perto"></canvas>
+<pre id="saida"></pre>
+<script>
+const P = new URLSearchParams(location.search);
+const COR = P.get('cor') || 'dourado';
+const EXPORTAR = P.has('exportar');
+
+const W = 1200;            // resolução de trabalho
+const U = W * 0.37;        // 1 unidade = raio nominal do lacre
+const C = W / 2;
+const SAIDA = 600;         // tamanho da imagem final
+
+// ---------- Ruído ----------
+function sorteio(i, j) {
+  let h = (Math.imul(i, 374761393) + Math.imul(j, 668265263)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+function ruido(x, y) {
+  const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy = y - j;
+  const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+  const a = sorteio(i, j), b = sorteio(i + 1, j), c = sorteio(i, j + 1), d = sorteio(i + 1, j + 1);
+  return (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) * 2 - 1;
+}
+function fbm(x, y, oitavas = 4) {
+  let s = 0, a = 0.5, f = 1;
+  for (let k = 0; k < oitavas; k++) { s += a * ruido(x * f + 17.3 * k, y * f - 9.1 * k); f *= 2.03; a *= 0.5; }
+  return s;
+}
+const suave = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const limita = (x, a, b) => Math.min(b, Math.max(a, x));
+const norm = v => { const l = Math.hypot(...v); return v.map(c => c / l); };
+
+// Desfoque (três caixas seguidas, quase gaussiano)
+function caixa(src, r) {
+  const tmp = new Float32Array(W * W), out = new Float32Array(W * W), n = 2 * r + 1;
+  for (let j = 0; j < W; j++) {
+    let s = 0; const o = j * W;
+    for (let i = -r; i <= r; i++) s += src[o + limita(i, 0, W - 1)];
+    for (let i = 0; i < W; i++) { tmp[o + i] = s / n; s += src[o + Math.min(W - 1, i + r + 1)] - src[o + Math.max(0, i - r)]; }
+  }
+  for (let i = 0; i < W; i++) {
+    let s = 0;
+    for (let j = -r; j <= r; j++) s += tmp[limita(j, 0, W - 1) * W + i];
+    for (let j = 0; j < W; j++) { out[j * W + i] = s / n; s += tmp[Math.min(W - 1, j + r + 1) * W + i] - tmp[Math.max(0, j - r) * W + i]; }
+  }
+  return out;
+}
+const desfoca = (src, r) => r < 1 ? src : caixa(caixa(caixa(src, r), r), r);
+
+// ---------- Forma ----------
+// Borda da cera: quase redonda, com algumas partes onde a cera escorreu mais
+const GOTAS = [[0.55, 0.085, 0.24], [2.25, 0.06, 0.32], [3.75, 0.10, 0.2], [5.15, 0.05, 0.28]];
+const TABELA = 4096, RAIO = new Float32Array(TABELA);
+for (let k = 0; k < TABELA; k++) {
+  const t = k / TABELA * Math.PI * 2, cx = Math.cos(t), sy = Math.sin(t);
+  let r = 0.95 + 0.035 * ruido(cx * 1.7 + 5, sy * 1.7 + 5) + 0.016 * ruido(cx * 4.5 + 11, sy * 4.5) + 0.006 * ruido(cx * 15, sy * 15 + 3) + 0.0012 * ruido(cx * 40, sy * 40);
+  for (const [a, amp, larg] of GOTAS) { const d = Math.atan2(Math.sin(t - a), Math.cos(t - a)); r += amp * Math.exp(-((d / larg) ** 2)); }
+  RAIO[k] = r;
+}
+const raioCera = t => RAIO[((Math.round((t / (Math.PI * 2)) * TABELA) % TABELA) + TABELA) % TABELA];
+
+const RS = 0.66, SX = 0.022, SY = -0.018;     // carimbo: raio e centro (um pouco fora do centro, como feito à mão)
+const HB = 0.15, HR = 0.235, HF = 0.15;       // alturas: base, rebarba, fundo prensado
+const WE = 0.16, WL = 0.12;                   // largura da borda arredondada e da rebarba
+const HL = 0.045, HA = 0.03;                  // relevo das letras e do aro
+
+async function desenhar() {
+  try { await Promise.all([document.fonts.load('200px "Great Vibes"'), document.fonts.load('italic 200px "EB Garamond"')]); } catch (e) {}
+  const temFonte = document.fonts.check('200px "Great Vibes"') && document.fonts.check('italic 200px "EB Garamond"');
+
+  // Desenho do carimbo (letras e aro) numa máscara
+  const m = document.createElement('canvas'); m.width = m.height = W;
+  const g = m.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, W);
+  const scx = C + SX * U, scy = C + SY * U;
+  g.strokeStyle = '#fff'; g.lineWidth = 0.02 * U;
+  g.beginPath(); g.arc(scx, scy, (RS - 0.075) * U, 0, Math.PI * 2); g.stroke();
+  // Iniciais: L e T em letra cursiva, & em itálico clássico (o & da cursiva parece um E)
+  const rasc = document.createElement('canvas'); rasc.width = 1600; rasc.height = 900;
+  const r = rasc.getContext('2d');
+  r.fillStyle = '#fff'; r.textBaseline = 'alphabetic';
+  r.font = '400px "Great Vibes"';
+  r.textAlign = 'right'; r.fillText('L', 720, 600);
+  r.textAlign = 'left'; r.fillText('T', 880, 600);
+  r.font = 'italic 190px "EB Garamond"';
+  r.textAlign = 'center'; r.fillText('&', 808, 560);
+  const rp = r.getImageData(0, 0, 1600, 900).data;
+  let x0 = 1600, x1 = 0, y0 = 900, y1 = 0;
+  for (let y = 0; y < 900; y++) for (let x = 0; x < 1600; x++) if (rp[(y * 1600 + x) * 4 + 3] > 20) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const esc = Math.min(1.0 * U / (x1 - x0), 0.72 * U / (y1 - y0));
+  g.drawImage(rasc, x0, y0, x1 - x0, y1 - y0, scx - (x1 - x0) * esc / 2, scy - (y1 - y0) * esc / 2, (x1 - x0) * esc, (y1 - y0) * esc);
+  const px = g.getImageData(0, 0, W, W).data;
+  const mascara = new Float32Array(W * W);
+  for (let k = 0; k < W * W; k++) mascara[k] = px[k * 4] / 255;
+
+  // Mapa de alturas
+  const h = new Float32Array(W * W), dentro = new Float32Array(W * W), alfa = new Float32Array(W * W);
+  for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+    const k = j * W + i, x = (i + 0.5 - C) / U, y = (j + 0.5 - C) / U;
+    const d = raioCera(Math.atan2(y, x)) - Math.hypot(x, y);
+    alfa[k] = limita(d * U + 0.5, 0, 1);
+    if (d <= 0) continue;
+    const s = limita(d / WE, 0, 1), borda = Math.pow(1 - (1 - s) ** 2, 0.6);
+    const dx = x - SX, dy = y - SY, rho = Math.hypot(dx, dy), ts = Math.atan2(dy, dx);
+    const ondas = 1 + 0.45 * ruido(Math.cos(ts) * 2.3 + 3, Math.sin(ts) * 2.3 + 8) + 0.08 * ruido(Math.cos(ts) * 5, Math.sin(ts) * 5 + 2);
+    const fora = Math.max(0, rho - RS);
+    const rebarba = Math.exp(-Math.pow(fora / (WL * (0.75 + 0.35 * ondas)), 1.5));
+    const faixa = suave(0, 0.1, fora);
+    const hFora = borda * (HB + (HR - HB) * rebarba * ondas + faixa * (0.024 * fbm(x * 2.2, y * 2.2, 3) + 0.0018 * Math.sin(rho * 34 + 5 * ruido(x * 1.5, y * 1.5))));
+    const hDentro = HF + 0.0035 * fbm(x * 4 + 40, y * 4);
+    const w = suave(RS - 0.006, RS + 0.012, rho);
+    h[k] = hDentro * (1 - w) + hFora * w;
+    dentro[k] = 1 - w;
+  }
+  const relevo1 = desfoca(mascara, 1), relevo2 = desfoca(mascara, 5);
+  for (let k = 0; k < W * W; k++) {
+    if (!dentro[k]) continue;
+    h[k] += dentro[k] * (HL * Math.pow(relevo1[k], 0.8) + 0.25 * HL * relevo2[k]);
+  }
+  const hs = desfoca(h, 1);
+  for (let k = 0; k < W * W; k++) if (alfa[k] === 0) hs[k] = 0;
+  const hLongo = desfoca(hs, Math.round(0.05 * U));
+
+  // Luz
+  const LUZ = [-1.6, -2.1, 2.6];             // luz pontual em cima à esquerda
+  const L = norm(LUZ);
+  const L2 = norm([0.7, 0.45, 0.55]);
+  const HV = norm([L[0], L[1], L[2] + 1]);
+  const CEU = norm([-0.3, -0.5, 0.8]);
+  const lh = Math.hypot(L[0], L[1]), dirX = L[0] / lh, dirY = L[1] / lh, inclin = L[2] / lh;
+
+  const MATERIAIS = {
+    dourado: { alb: [0.44, 0.28, 0.085], kd: 0.62, amb: 0.14, enrola: 0.05, tinta: [1, 0.8, 0.48], ks: 0.42, pe: 18, ks2: 0.9, pe2: 160, ceu: 0.55, purpurina: 0.8, mancha: 0.16 },
+    marfim: { alb: [0.78, 0.7, 0.53], kd: 0.8, amb: 0.3, enrola: 0.3, tinta: [1, 0.98, 0.94], ks: 0.06, pe: 26, ks2: 0.5, pe2: 240, ceu: 0.07, purpurina: 0, mancha: 0.05 },
+  };
+  const M = MATERIAIS[COR] || MATERIAIS.dourado;
+
+  const tela = document.createElement('canvas'); tela.width = tela.height = W;
+  const ct = tela.getContext('2d');
+  const img = ct.createImageData(W, W), o = img.data;
+  const passos = Math.round(0.14 * U);
+  for (let j = 1; j < W - 1; j++) for (let i = 1; i < W - 1; i++) {
+    const k = j * W + i;
+    if (alfa[k] === 0) continue;
+    const gx = (hs[k + 1] - hs[k - 1]) * U / 2, gy = (hs[k + W] - hs[k - W]) * U / 2;
+    const n = norm([-gx, -gy, 1]);
+    // sombra própria: caminha na direção da luz procurando relevo mais alto
+    let tampa = 0;
+    for (let s = 2; s < passos; s += 1.5) {
+      const ii = Math.round(i + s * dirX), jj = Math.round(j + s * dirY);
+      if (ii < 0 || jj < 0 || ii >= W || jj >= W) break;
+      tampa = Math.max(tampa, hs[jj * W + ii] - (hs[k] + (s / U) * inclin));
+    }
+    const sombra = 1 - suave(0, 0.014, tampa);
+    const ao = limita(1 - 3.2 * Math.max(0, hLongo[k] - hs[k]), 0.45, 1);
+    const xp = (i - C) / U, yp = (j - C) / U;
+    const Lp = norm([LUZ[0] - xp, LUZ[1] - yp, LUZ[2] - hs[k]]);
+    const Hp = norm([Lp[0], Lp[1], Lp[2] + 1]);
+    const queda = 1.25 - 0.18 * Math.hypot(xp - LUZ[0] * 0.3, yp - LUZ[1] * 0.3);
+    const ndl = n[0] * Lp[0] + n[1] * Lp[1] + n[2] * Lp[2];
+    const difusa = Math.max(0, (ndl + M.enrola) / (1 + M.enrola));
+    const preenche = Math.max(0, n[0] * L2[0] + n[1] * L2[1] + n[2] * L2[2]);
+    const ndh = Math.max(0, n[0] * Hp[0] + n[1] * Hp[1] + n[2] * Hp[2]);
+    const brilho = (M.ks * Math.pow(ndh, M.pe) + M.ks2 * Math.pow(ndh, M.pe2)) * sombra * (1 + M.purpurina * (sorteio(i, j) - 0.5));
+    const rz = 2 * n[2] * n[2] - 1, rx = 2 * n[2] * n[0], ry = 2 * n[2] * n[1];
+    const ceu = suave(-0.3, 1, rx * CEU[0] + ry * CEU[1] + rz * CEU[2]) * ao;
+    const mancha = 1 + M.mancha * fbm(xp * 2.5 + 7, yp * 2.5 - 3, 3);
+    for (let c = 0; c < 3; c++) {
+      let v = mancha * M.alb[c] * (M.amb * ao + M.kd * queda * difusa * sombra * (0.55 + 0.45 * ao) + 0.12 * preenche * ao) + M.tinta[c] * (brilho * queda + M.ceu * ceu * M.alb[c] * 1.6);
+      v = v / (1 + 0.2 * v) * 1.1;
+      o[k * 4 + c] = 255 * Math.pow(limita(v, 0, 1), 1 / 2.2);
+    }
+    o[k * 4 + 3] = 255 * alfa[k];
+  }
+  ct.putImageData(img, 0, 0);
+
+  // Sombra no envelope + lacre por cima, reduzido para o tamanho final
+  const silhueta = document.createElement('canvas'); silhueta.width = silhueta.height = W;
+  const cs = silhueta.getContext('2d'); const sd = cs.createImageData(W, W);
+  for (let k = 0; k < W * W; k++) { sd.data[k * 4] = 16; sd.data[k * 4 + 1] = 20; sd.data[k * 4 + 2] = 5; sd.data[k * 4 + 3] = 255 * alfa[k]; }
+  cs.putImageData(sd, 0, 0);
+  const final = document.createElement('canvas'); final.width = final.height = W;
+  const cf = final.getContext('2d');
+  cf.globalAlpha = 0.42; cf.filter = `blur(${0.035 * U}px)`; cf.drawImage(silhueta, 0.03 * U, 0.05 * U);
+  cf.globalAlpha = 0.5; cf.filter = `blur(${0.008 * U}px)`; cf.drawImage(silhueta, 0.006 * U, 0.012 * U);
+  cf.globalAlpha = 1; cf.filter = 'none'; cf.drawImage(tela, 0, 0);
+  const saida = document.createElement('canvas'); saida.width = saida.height = SAIDA;
+  const co = saida.getContext('2d'); co.imageSmoothingQuality = 'high'; co.drawImage(final, 0, 0, SAIDA, SAIDA);
+
+  const vt = document.getElementById('tela'); vt.width = vt.height = SAIDA; vt.getContext('2d').drawImage(saida, 0, 0);
+  const vp = document.getElementById('perto'); vp.width = vp.height = W; vp.getContext('2d').drawImage(final, 0, 0);
+
+  if (EXPORTAR) {
+    document.getElementById('saida').textContent = JSON.stringify({
+      cor: COR, fonte: temFonte,
+      larguraEmRaios: W / U,   // largura da imagem medida em raios do lacre
+      webp: saida.toDataURL('image/webp', 0.92),
+    });
+  }
+}
+desenhar();
+</script>
+</body>
+</html>

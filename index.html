@@ -58,7 +58,6 @@
 
   <!-- ============ CAPA (envelope) ============ -->
   <div class="capa" id="capa">
-    <div class="poeira" id="poeira" aria-hidden="true"></div>
 
     <button class="envelope" id="abrir" type="button" aria-label="Abrir o convite">
       <span class="env-interior" aria-hidden="true"></span>
@@ -94,18 +93,16 @@
         <span class="aba-face verso"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="0,100 100,100 50,42" fill="url(#g-forro)"/></svg></span>
       </span>
 
-      <span class="toque" aria-hidden="true"></span>
-
-      <!-- Laço (cada parte se desfaz separada na abertura) -->
-      <!-- Laço: imagens geradas por tools/gerar-laco.mjs a partir de tools/laco.html -->
-      <svg class="laco" viewBox="0 0 400 440" aria-hidden="true">
-        <!-- laco:inicio -->
-        <g class="laco-parte laco-cauda-esq"><image href="assets/laco/cauda-esq.webp" x="32.67" y="153.67" width="170.33" height="281"/></g>
-        <g class="laco-parte laco-cauda-dir"><image href="assets/laco/cauda-dir.webp" x="184.33" y="155.67" width="167.33" height="294.67"/></g>
-        <g class="laco-parte laco-esq"><image href="assets/laco/alca-esq.webp" x="-7" y="17" width="212" height="188.67"/></g>
-        <g class="laco-parte laco-dir"><image href="assets/laco/alca-dir.webp" x="197.67" y="28.67" width="212.67" height="190.67"/></g>
-        <g class="laco-parte laco-no"><image href="assets/laco/no.webp" x="156.67" y="114.33" width="90.67" height="89.33"/></g>
-        <!-- laco:fim -->
+      <!-- Lacre de cera: imagem gerada por tools/gerar-lacre.mjs a partir de tools/lacre.html.
+           A mesma imagem aparece cortada em duas metades (a fenda sobrepõe 0,8 para não aparecer emenda),
+           que se separam na abertura. -->
+      <svg class="lacre" viewBox="0 0 400 440" aria-hidden="true">
+        <defs>
+          <clipPath id="lacre-esq" clipPathUnits="userSpaceOnUse"><polygon points="0,0 201,0 201.8,40 198.8,70 204.8,95 196.8,120 203.8,140 197.8,160 205.8,185 199.8,210 202.8,235 200.8,262 200.8,440 0,440"/></clipPath>
+          <clipPath id="lacre-dir" clipPathUnits="userSpaceOnUse"><polygon points="201,0 400,0 400,440 200,440 200,262 202,235 199,210 205,185 197,160 203,140 196,120 204,95 198,70 201,40"/></clipPath>
+        </defs>
+        <g class="lacre-metade lacre-esq" clip-path="url(#lacre-esq)"><image href="assets/lacre/dourado.webp" x="98.64" y="46.64" width="202.72" height="202.72"/></g>
+        <g class="lacre-metade lacre-dir" clip-path="url(#lacre-dir)"><image href="assets/lacre/dourado.webp" x="98.64" y="46.64" width="202.72" height="202.72"/></g>
       </svg>
 
       <span class="brilhos" id="brilhos" aria-hidden="true"></span>

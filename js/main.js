@@ -460,7 +460,7 @@
   });
 
   /* ---------------- Música ---------------- */
-  // Começa sozinha, baixinho, quando o convidado toca no laço para abrir o convite
+  // Começa sozinha, baixinho, quando o convidado toca no lacre para abrir o convite
   // (os navegadores só deixam tocar som depois de um toque). O ícone desliga e liga de novo.
 
   const botoesMusica = $$('[data-musica]');
@@ -580,24 +580,9 @@
     }
   }
 
-  /* ---------------- Efeitos: poeira, brilhos e folhas ---------------- */
+  /* ---------------- Efeitos: brilhos e folhas ---------------- */
 
   const sortear = (min, max) => min + Math.random() * (max - min);
-
-  const criarPoeira = () => {
-    if (movimentoReduzido) return;
-    const poeira = $('#poeira');
-    const frag = document.createDocumentFragment();
-    for (let i = 0; i < 22; i++) {
-      const p = document.createElement('i');
-      const d = sortear(9, 18);
-      p.style.cssText =
-        `--x:${sortear(0, 100)}%;--t:${sortear(3, 7)}px;--d:${d}s;--a:${-sortear(0, d)}s;` +
-        `--dx:${sortear(-60, 60)}px;--o:${sortear(0.35, 0.9)}`;
-      frag.appendChild(p);
-    }
-    poeira.appendChild(frag);
-  };
 
   const estourarBrilhos = () => {
     if (movimentoReduzido) return;
@@ -639,8 +624,6 @@
     }
     folhas.appendChild(frag);
   };
-
-  criarPoeira();
 
   /* ---------------- Animação ao rolar ---------------- */
 

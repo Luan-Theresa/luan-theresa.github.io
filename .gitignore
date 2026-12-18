@@ -24,3 +24,6 @@ uploads/
 .pnpm-store/
 # Configuração local do Claude
 .claude/
+
+# Prévias locais (não vão para o site)
+assets/previa/
