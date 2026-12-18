@@ -61,12 +61,9 @@ window.CONVITE = {
   },
 
   musica: {
-    // Opção 1 (recomendada): um arquivo de áudio na pasta assets, ex.: 'assets/musica.mp3'.
-    // Toca a música inteira e começa sozinha ao abrir o convite.
-    arquivo: '',
-    tocarAoAbrir: true,
-    // Opção 2: música do Spotify (usada quando não há arquivo). Quem não está logado no Spotify ouve só 30 segundos.
-    spotify: '2kfGoV9a5dbSKCNmUWH2ZF',
+    // Arquivo de áudio na pasta assets. Começa sozinha, baixinho, quando o convidado abre o convite,
+    // e o ícone da música no canto da tela desliga e liga de novo. Vazio = sem música.
+    arquivo: 'assets/musica.m4a',
     titulo: 'Turning Page',
   },
 

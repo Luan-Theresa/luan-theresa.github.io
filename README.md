@@ -9,7 +9,7 @@ Site do convite, feito para celular e computador. É um site estático: HTML, CS
 3. **Onde será:** cerimônia e recepção, com botões para Google Maps e Waze.
 4. **Sugestão de presente:** botão para a lista na Havan.
 5. **Confirme presença:** formulário com 4 perguntas (nome, se vai, sozinho ou acompanhado, nome do acompanhante). As respostas vão para a planilha de convidados ou, sem planilha, viram uma mensagem de WhatsApp para os noivos.
-6. **Música:** botão "Aperte o play" e botão flutuante no canto da tela.
+6. **Música:** toca sozinha, baixinha, ao abrir o convite; o botão "Aperte o play" e o ícone no canto da tela desligam e ligam.
 
 ## Onde editar
 
@@ -28,8 +28,15 @@ Enquanto a planilha e o número do WhatsApp estiverem vazios, o botão de confir
 
 ## Música
 
-- **Spotify (atual):** toca pelo player do Spotify. Quem não está logado no Spotify ouve só uma prévia de 30 segundos.
-- **Arquivo MP3 (recomendado):** coloque o arquivo em `assets/musica.mp3` e preencha `musica.arquivo: 'assets/musica.mp3'` em `js/config.js`. A música toca inteira e começa sozinha ao abrir o envelope.
+"Turning Page" começa sozinha, baixinha, quando o convidado toca no laço, e fica em loop. O ícone de música no canto da tela desliga e liga de novo. Os navegadores não deixam tocar som antes desse primeiro toque.
+
+Para trocar a música ou o volume, rode no Mac:
+
+```bash
+node tools/preparar-musica.mjs "caminho/da/musica.mp3" -30
+```
+
+Isso grava `assets/musica.m4a` já baixinha (no iPhone o site não consegue mudar o volume). O número é o volume: -26 fica um pouco mais alto, -34 bem mais baixo.
 
 ## Ver no computador
 

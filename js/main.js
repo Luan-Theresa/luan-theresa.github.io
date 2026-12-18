@@ -245,94 +245,82 @@
   });
 
   /* ---------------- Música ---------------- */
+  // Começa sozinha, baixinho, quando o convidado toca no laço para abrir o convite
+  // (os navegadores só deixam tocar som depois de um toque). O ícone desliga e liga de novo.
 
   const botoesMusica = $$('[data-musica]');
   const marcarTocando = (tocando) => {
     corpo.classList.toggle('tocando', tocando);
     botoesMusica.forEach((b) => {
       b.setAttribute('aria-pressed', String(tocando));
-      b.setAttribute('aria-label', tocando ? 'Pausar a música' : 'Tocar a música');
+      b.setAttribute('aria-label', tocando ? 'Desligar a música' : 'Ligar a música');
     });
   };
 
   const musica = (() => {
     const cfg = C.musica || {};
-
-    if (cfg.arquivo) {
-      const audio = new Audio(cfg.arquivo);
-      audio.loop = true;
-      audio.preload = 'auto';
-      audio.addEventListener('play', () => marcarTocando(true));
-      audio.addEventListener('pause', () => marcarTocando(false));
-      const tocar = () => audio.play().catch(() => marcarTocando(false));
-      return {
-        aoAbrir: () => cfg.tocarAoAbrir !== false && tocar(),
-        preparar: () => {},
-        alternar: () => (audio.paused ? tocar() : audio.pause()),
-      };
+    if (!cfg.arquivo) {
+      botoesMusica.forEach((b) => (b.hidden = true));
+      return { aoAbrir: () => {}, alternar: () => {} };
     }
 
-    if (cfg.spotify) {
-      const barra = $('#playerSpotify');
-      let controle = null;
-      let pronto = false;
-      let tocarQuandoPronto = false;
-      let carregou = false;
+    // O volume baixo já vem do próprio arquivo: no iPhone o site não consegue mudar o volume.
+    const audio = new Audio(cfg.arquivo);
+    audio.loop = true;
+    audio.preload = 'auto';
+    audio.addEventListener('play', () => marcarTocando(true));
+    audio.addEventListener('pause', () => marcarTocando(false));
+    const tocar = () => audio.play().catch(() => marcarTocando(false));
 
-      const mostrarBarra = (visivel) => {
-        corpo.classList.toggle('player-visivel', visivel);
-        barra.setAttribute('aria-hidden', String(!visivel));
-      };
+    // Quem desligou continua sem música se recarregar a página.
+    const CHAVE = 'convite-musica-desligada';
+    let desligada = false;
+    try { desligada = sessionStorage.getItem(CHAVE) === '1'; } catch (e) { /* navegação privada */ }
+    const definirDesligada = (valor) => {
+      desligada = valor;
+      corpo.classList.toggle('musica-desligada', valor);
+      try { sessionStorage.setItem(CHAVE, valor ? '1' : '0'); } catch (e) { /* navegação privada */ }
+    };
+    corpo.classList.toggle('musica-desligada', desligada);
 
-      const carregar = () => {
-        if (carregou) return;
-        carregou = true;
-        window.onSpotifyIframeApiReady = (api) => {
-          api.createController(
-            $('#spotifyEmbed'),
-            { uri: `spotify:track:${cfg.spotify}`, width: '100%', height: 80 },
-            (c) => {
-              controle = c;
-              c.addListener('ready', () => {
-                pronto = true;
-                if (tocarQuandoPronto) {
-                  tocarQuandoPronto = false;
-                  c.play();
-                }
-              });
-              c.addListener('playback_update', (e) => marcarTocando(!e.data.isPaused));
-            },
-          );
-        };
-        const script = document.createElement('script');
-        script.src = 'https://open.spotify.com/embed/iframe-api/v1';
-        script.async = true;
-        document.body.appendChild(script);
-      };
+    // Se o navegador segurou o som, o próximo toque na página liga a música.
+    const tentarDeNovo = (e) => {
+      if (desligada || !audio.paused || !corpo.classList.contains('aberto')) return;
+      if (e.target.closest && e.target.closest('[data-musica]')) return;
+      tocar();
+    };
+    ['click', 'touchend', 'keydown'].forEach((tipo) =>
+      document.addEventListener(tipo, tentarDeNovo, { capture: true, passive: true }),
+    );
 
-      $('#fecharPlayer').addEventListener('click', () => {
-        if (controle) controle.pause();
-        mostrarBarra(false);
-      });
+    // Pausa quando o convidado sai da página (outro app, outra aba) e volta a tocar quando ele volta.
+    let pausadaAoSair = false;
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (!audio.paused) {
+          pausadaAoSair = true;
+          audio.pause();
+        }
+      } else if (pausadaAoSair) {
+        pausadaAoSair = false;
+        if (!desligada) tocar();
+      }
+    });
 
-      return {
-        aoAbrir: () => {},
-        preparar: carregar,
-        alternar: () => {
-          carregar();
-          mostrarBarra(true);
-          if (!controle || !pronto) {
-            tocarQuandoPronto = true;
-            return;
-          }
-          if (corpo.classList.contains('tocando')) controle.pause();
-          else controle.togglePlay();
-        },
-      };
-    }
-
-    botoesMusica.forEach((b) => (b.hidden = true));
-    return { aoAbrir: () => {}, preparar: () => {}, alternar: () => {} };
+    return {
+      aoAbrir: () => {
+        if (!desligada) tocar();
+      },
+      alternar: () => {
+        if (audio.paused) {
+          definirDesligada(false);
+          tocar();
+        } else {
+          definirDesligada(true);
+          audio.pause();
+        }
+      },
+    };
   })();
 
   botoesMusica.forEach((b) => b.addEventListener('click', () => musica.alternar()));
@@ -482,7 +470,6 @@
     convite.removeAttribute('aria-hidden');
     convite.inert = false;
     iniciarRevelacao();
-    musica.preparar();
   };
 
   const abrir = () => {

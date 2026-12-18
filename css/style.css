@@ -1514,14 +1514,13 @@ body.aberto .musica-flutuante {
   pointer-events: auto;
 }
 
-body.aberto:not(.tocando) .musica-flutuante { animation: chamar 3s ease-in-out 1s infinite; }
+/* Pisca de leve só se o navegador segurou o som (não quando o convidado desligou) */
+body.aberto:not(.tocando):not(.musica-desligada) .musica-flutuante { animation: chamar 3s ease-in-out 1s infinite; }
 
 @keyframes chamar {
   0%, 100% { box-shadow: 0 10px 26px rgba(10, 12, 3, .35), 0 0 0 0 rgba(220, 194, 123, .5); }
   50% { box-shadow: 0 10px 26px rgba(10, 12, 3, .35), 0 0 0 10px rgba(220, 194, 123, 0); }
 }
-
-body.player-visivel .musica-flutuante { bottom: calc(112px + env(safe-area-inset-bottom)); }
 
 .musica-flutuante svg { width: 22px; height: 22px; grid-area: 1 / 1; }
 
@@ -1548,50 +1547,25 @@ body.player-visivel .musica-flutuante { bottom: calc(112px + env(safe-area-inset
 body.tocando .equalizador { display: flex; }
 body.tocando .ico-nota { display: none; }
 
+/* Risco sobre a nota quando o convidado desligou a música */
+.musica-flutuante::after {
+  content: '';
+  grid-area: 1 / 1;
+  width: 28px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  box-shadow: 0 0 0 2px var(--oliva-600);
+  transform: rotate(-45deg) scaleX(0);
+  transition: transform .3s var(--suave);
+}
+
+body.musica-desligada:not(.tocando) .musica-flutuante::after { transform: rotate(-45deg) scaleX(1); }
+
 @keyframes barra {
   0%, 100% { transform: scaleY(.3); }
   50% { transform: scaleY(1); }
 }
-
-/* Player do Spotify */
-.player-spotify {
-  position: fixed;
-  z-index: 45;
-  left: 50%;
-  bottom: calc(12px + env(safe-area-inset-bottom));
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: min(calc(100% - 24px), 520px);
-  padding: 6px;
-  border-radius: 18px;
-  background: var(--oliva-800);
-  box-shadow: 0 16px 40px rgba(8, 10, 2, .45);
-  transform: translate(-50%, calc(100% + 40px));
-  transition: transform .5s var(--suave);
-}
-
-body.player-visivel .player-spotify { transform: translate(-50%, 0); }
-
-.player-embed { flex: 1; min-width: 0; height: 80px; }
-.player-embed iframe { display: block; width: 100%; height: 80px; border: 0; border-radius: 12px; }
-
-.player-fechar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--marfim);
-  cursor: pointer;
-}
-
-.player-fechar svg { width: 18px; height: 18px; }
-.player-fechar:hover { background: rgba(255, 255, 255, .1); }
 
 /* Animação ao rolar */
 .revelar {
